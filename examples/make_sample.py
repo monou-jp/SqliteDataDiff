@@ -14,6 +14,9 @@ import sqlite3
 import sys
 from pathlib import Path
 
+if hasattr(sys.stdout, "reconfigure"):                       # 日本語を出せない出力先でも落ちないようにする
+    sys.stdout.reconfigure(errors="replace")
+
 d = Path(sys.argv[1] if len(sys.argv) > 1 else "sample")
 if (d / "app.db").exists() or (d / "backup.db").exists():
     sys.exit("すでにあります: %s（作り直すときは消してください）" % d)
