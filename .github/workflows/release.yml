@@ -9,11 +9,8 @@ permissions:
   contents: read
 
 jobs:
-  test:
-    uses: ./.github/workflows/test.yml
-
+  # OS ごとの確認は main への push で済ませているので、ここでは配布する前の最後の確認だけをする
   release:
-    needs: test
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -22,6 +19,8 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
+      - name: unit tests
+        run: python -W error::ResourceWarning -m unittest discover -s tests
       - name: version matches tag
         run: |
           v=$(python -c "import sqlite_data_diff as m; print(m.__version__)")

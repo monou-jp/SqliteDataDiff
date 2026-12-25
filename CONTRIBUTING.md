@@ -40,8 +40,8 @@ sqlite-data-diff --version
 ## リリースの手順
 
 1. `sqlite_data_diff.py` の `__version__` と、CHANGELOG.md の版と日付を直す
-2. `git tag v1.2.3 && git push origin v1.2.3`
-3. GitHub Actions がテストを通したあと、配布用のファイル（wheel と sdist）をつけた Release を作ります
+2. main の GitHub Actions（test）が通ったことを確かめ、`git tag v1.2.3 && git push origin v1.2.3`
+3. GitHub Actions が、もう一度テストを通したあと、配布用のファイル（wheel と sdist）をつけた Release を作ります
 
 ## ドキュメントのページ
 
