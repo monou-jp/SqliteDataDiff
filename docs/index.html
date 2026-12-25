@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>sqlite-data-diff | 2つの SQLite のデータを比べ、増えた行・消えた行・変わった値を見つけるツール</title>
+<meta name="description" content="「データが消えた」と言われたとき、控えのどこを見ればよいでしょうか。sqlite-data-diff は、2つの SQLite の DB を行ごとに突き合わせて、増えた行、消えた行、変わった値を一覧にします。DB は書き換えず、値は伏せて表示します。">
+<link rel="canonical" href="https://monou-jp.github.io/SqliteDataDiff/">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://monou-jp.github.io/SqliteDataDiff/">
+<meta property="og:title" content="sqlite-data-diff | 2つの SQLite のデータを比べ、増えた行・消えた行・変わった値を見つけるツール">
+<meta property="og:description" content="2つの SQLite の DB を行ごとに突き合わせ、増えた行・消えた行・変わった値を一覧に。DB は書き換えず、値は伏せて表示。CSV と、前の内容に戻す SQL も書き出せます。">
+<meta property="og:image" content="https://monou-jp.github.io/SqliteDataDiff/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{--ink:#1b2a36;--sub:#526371;--line:#d3dbe2;--soft:#f3f6f8;--key:#0b5c7a;--keyd:#084760;--ok:#1d7a46;--ng:#b3362b;--warn:#9a6200}
+*{box-sizing:border-box}html{scroll-padding-top:1rem;scroll-behavior:smooth}
+body{margin:0;color:var(--ink);background:#fff;font:16px/1.85 "Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;-webkit-text-size-adjust:100%}
+.w{max-width:72rem;margin:0 auto;padding:0 1.25rem}
+a{color:var(--key)}a:focus-visible,button:focus-visible{outline:3px solid #f0a500;outline-offset:2px}
+.top{background:linear-gradient(135deg,var(--key),var(--keyd));color:#fff;padding:3rem 0 2.5rem}
+.top h1{margin:0;font:700 2.6rem/1.2 Consolas,Menlo,monospace;letter-spacing:.01em}
+.top p{margin:.7rem 0 0;max-width:46em}.top .t{font-size:1.25rem;font-weight:700}.top .meta{font-size:.92rem;opacity:.9}
+.top a{color:#fff}
+.btns{margin-top:1.4rem;display:flex;flex-wrap:wrap;gap:.6rem}
+.btn{display:inline-block;padding:.55rem 1.1rem;border-radius:.4rem;background:#fff;color:var(--key)!important;font-weight:700;text-decoration:none}
+.btn.o{background:transparent;color:#fff!important;border:1px solid rgba(255,255,255,.7)}
+.btn:hover{filter:brightness(.95)}
+.lay{display:grid;grid-template-columns:11.5rem minmax(0,1fr);gap:2.5rem}
+.toc{position:sticky;top:1rem;align-self:start;margin-top:3rem;display:flex;flex-direction:column;gap:.3rem;font-size:.94rem}
+.toc a{text-decoration:none}.toc a:hover{text-decoration:underline}
+h2{font-size:1.5rem;line-height:1.4;margin:3.2rem 0 1rem;padding-bottom:.35rem;border-bottom:2px solid var(--soft)}
+h3{font-size:1.12rem;margin:1.8rem 0 .5rem}
+li{margin:.3rem 0}
+pre{margin:0;padding:.8rem 1rem;background:#16222c;color:#e8eef3;overflow:auto;border-radius:.45rem;font:.88rem/1.7 Consolas,Menlo,monospace}
+code{font-family:Consolas,Menlo,monospace}:not(pre)>code{background:var(--soft);padding:.1em .35em;border-radius:.25em;overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;vertical-align:top;padding:.55rem .8rem;border:1px solid var(--line)}th{background:var(--soft);white-space:nowrap}
+td code{white-space:nowrap}
+.scroll,.shot{overflow-x:auto}.flow{width:100%;min-width:44rem;display:block}
+figure{margin:0 0 2.2rem}figcaption{font-weight:700;margin-bottom:.3rem}figure p{margin:.1rem 0 .6rem;color:var(--sub)}
+.shot img{display:block;max-width:100%;height:auto}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:.5rem;padding:1rem 1.1rem;background:#fff}
+.card h3{margin:0 0 .35rem;font-size:1.02rem;color:var(--key)}.card p{margin:0;font-size:.95rem}
+.cmds p{margin:0 0 .3rem}.cmds>div{margin-bottom:1.1rem}
+.tabs{display:flex;gap:.3rem;flex-wrap:wrap;margin-bottom:-1px}
+.tabs button{font:inherit;font-size:.95rem;padding:.45rem 1rem;border:1px solid var(--line);border-bottom:none;border-radius:.4rem .4rem 0 0;background:var(--soft);color:var(--ink);cursor:pointer}
+.tabs button[aria-selected=true]{background:#fff;color:var(--key);font-weight:700}
+.panel{border:1px solid var(--line);border-radius:0 .4rem .4rem .4rem;padding:1rem 1.1rem}.panel[hidden]{display:none}
+.panel p{margin:.2rem 0 .6rem}.panel pre+p{margin-top:.9rem}
+.note{border-left:4px solid var(--warn);background:#fdf6e7;padding:.8rem 1rem;border-radius:0 .4rem .4rem 0;margin:1rem 0}
+.good{border-left-color:var(--ok);background:#ecf7f0}
+dl.faq dt{font-weight:700;margin-top:1.1rem}dl.faq dd{margin:.2rem 0 0}
+footer{margin-top:4rem!important;padding-top:1.5rem!important;padding-bottom:2.5rem!important;border-top:1px solid var(--line);color:var(--sub);font-size:.94rem}
+@media(max-width:52rem){.lay{display:block}.toc{position:static;margin-top:1.5rem;flex-direction:row;flex-wrap:wrap;gap:.3rem 1rem}.shot img{max-width:none;width:44rem}.top h1{font-size:2rem}th{white-space:normal}}
+</style>
+</head>
+<body>
+<header class="top"><div class="w">
+<h1>sqlite-data-diff</h1>
+<p class="t">2つの SQLite のデータを比べ、増えた行・消えた行・変わった値を見つけるツール</p>
+<p>「データが消えた」と言われたとき、控えのどこを見ればよいでしょうか。sqlite-data-diff は、2つの DB を行ごとに突き合わせて、増えた行、消えた行、変わった値を一覧にします。DB は書き換えず、値は伏せて表示します。必要なら、前の内容に戻すための SQL も作れます。</p>
+<p class="meta">Python 3.6 以上 / 1ファイル / 追加のライブラリ不要 / Windows・macOS・Linux / BSD 3-Clause</p>
+<div class="btns"><a class="btn" href="#install">インストール</a><a class="btn o" href="https://github.com/monou-jp/SqliteDataDiff">GitHub</a><a class="btn o" href="https://raw.githubusercontent.com/monou-jp/SqliteDataDiff/main/sqlite_data_diff.py">sqlite_data_diff.py を開く</a></div>
+</div></header>
+
+<div class="w lay">
+<nav class="toc" aria-label="目次">
+<a href="#about">どんなツールか</a><a href="#use">こんなときに</a><a href="#solve">解決できること</a><a href="#flow">使い方の流れ</a><a href="#install">インストール</a><a href="#try">まず試す</a><a href="#screen">画面の例</a><a href="#feat">機能</a><a href="#cmd">コマンドの例</a><a href="#opts">指定の一覧</a><a href="#restore">消えた行を戻す</a><a href="#auto">自動で確かめる</a><a href="#safe">安全のための作り</a><a href="#diff">ほかのツールとの違い</a><a href="#notes">注意点</a><a href="#faq">よくある質問</a>
+</nav>
+<main>
+
+<h2 id="about">どんなツールか</h2>
+<p>SQLite の DB の「中身」を比べるツールです。2つの DB の行を主キーで1つずつ突き合わせ、増えた行、消えた行、変わった値を一覧にします。比べるだけで、DB は書き換えません。表や列の構造を比べるツールは <a href="https://github.com/monou-jp/SqliteSchemaDiff">sqlite-schema-diff</a> です。</p>
+<div class="scroll"><img class="flow" src="img/hero.svg" alt="前の DB（控え）と今の DB の行を突き合わせ、id=18 が消えた行、id=25 は電話が変わった行、id=41 は増えた行と示す図"></div>
+
+<h2 id="use">こんなときに</h2>
+<ul>
+<li>「データが消えた」「値が変わっている」と連絡があり、控えと今の DB を見比べたい</li>
+<li>システムの移行や更新のあと、変わるはずのないデータが変わっていないか確かめたい</li>
+<li>一括で書き換える処理の前後を比べ、想定した行だけが変わったか見たい</li>
+<li>2か所にある DB のどこが食い違っているか知りたい</li>
+<li>毎晩の控えと比べて、思わぬ変更がないか自動で見張りたい</li>
+</ul>
+
+<h2 id="solve">解決できること</h2>
+<div class="scroll"><table>
+<tr><th>困りごと</th><th>sqlite-data-diff では</th></tr>
+<tr><td>「データが消えた」と言われたが、どの行か分からない</td><td>控えと比べて、消えた行の番号を出す</td></tr>
+<tr><td>消えた行を、控えから戻したい</td><td>戻すための SQL を書き出す（<code>--sql</code>）。中身を確かめてから実行できる</td></tr>
+<tr><td>移行のあと、全部のデータが移ったか目で確かめきれない</td><td>全部の行を突き合わせ、違いがなければ「同じ」と示す</td></tr>
+<tr><td>更新日時まで違いとして出て、大事な変更が埋もれる</td><td><code>--ignore</code> で、違って当然の列を外す。<code>*.更新日時</code> のようにまとめても指定できる</td></tr>
+<tr><td>確認の画面や記録に、個人情報が残ってしまう</td><td>指定しなければ、値は表示しない</td></tr>
+<tr><td>結果を上司や業者と共有したい</td><td>Excel で開ける CSV に書き出す</td></tr>
+</table></div>
+
+<h2 id="flow">使い方の流れ</h2>
+<div class="scroll"><img class="flow" src="img/flow.svg" alt="1. 2つ用意する（今の DB と、前の控え。.gz も可） → 2. 件数を見る（--summary で、違いのある表を見つける） → 3. 中身を見る（--show で値を表示。--csv で Excel へ） → 4. 必要なら戻す（--sql で戻す SQL を作り、確かめてから実行）"></div>
+
+<h2 id="install">インストール</h2>
+<p>用意するのは <strong>Python 3.6 以上</strong> だけです。追加のライブラリはいりません。Python が入っているかは <code>python3 --version</code>（Windows では <code>py --version</code>）で確かめられます。</p>
+<div class="tabs" role="tablist" aria-label="インストールの方法">
+<button role="tab" id="t1" aria-controls="p1" aria-selected="true">1ファイルを置く</button>
+<button role="tab" id="t2" aria-controls="p2" aria-selected="false" tabindex="-1">コマンドとして入れる</button>
+<button role="tab" id="t3" aria-controls="p3" aria-selected="false" tabindex="-1">Windows</button>
+</div>
+<div class="panel" role="tabpanel" id="p1" aria-labelledby="t1">
+<p>いちばん手軽な方法です。<code>sqlite_data_diff.py</code> を使いたい場所に置くだけです。</p>
+<pre><code>curl -O https://raw.githubusercontent.com/monou-jp/SqliteDataDiff/main/sqlite_data_diff.py
+python3 sqlite_data_diff.py --version</code></pre>
+<p>インターネットにつながらないサーバーでも、このファイルを持ち込めば使えます。</p>
+</div>
+<div class="panel" role="tabpanel" id="p2" aria-labelledby="t2" hidden>
+<p>入れたあとは、どのフォルダーからでも <code>sqlite-data-diff</code> だけで呼び出せます。</p>
+<pre><code>python3 -m pip install git+https://github.com/monou-jp/SqliteDataDiff
+sqlite-data-diff --version</code></pre>
+<p><a href="https://pipx.pypa.io/">pipx</a> を使うと、ほかの Python の環境を汚さずに入れられます。</p>
+<pre><code>pipx install git+https://github.com/monou-jp/SqliteDataDiff</code></pre>
+<p>消すときは <code>python3 -m pip uninstall sqlite-data-diff</code> です。</p>
+</div>
+<div class="panel" role="tabpanel" id="p3" aria-labelledby="t3" hidden>
+<p><a href="https://www.python.org/downloads/windows/">python.org</a> から Python を入れたあと、<a href="https://raw.githubusercontent.com/monou-jp/SqliteDataDiff/main/sqlite_data_diff.py">sqlite_data_diff.py</a> を右クリックで保存し、そのフォルダーで PowerShell を開いて <code>py</code> で動かします。</p>
+<pre><code>py sqlite_data_diff.py --version
+py sqlite_data_diff.py C:\backup\app.db C:\app\app.db</code></pre>
+<p><code>\\server\share\app.db</code> のような共有フォルダーの DB も、そのまま指定できます。</p>
+</div>
+
+<h2 id="try">まず試す</h2>
+<p>GitHub から一式を取り、見本の DB で試せます。見本の名前や電話番号は架空のものです。Windows では <code>python3</code> を <code>py</code> に読み替えてください。</p>
+<div class="cmds">
+<div><p>取ってくる</p><pre><code>git clone https://github.com/monou-jp/SqliteDataDiff
+cd SqliteDataDiff</code></pre></div>
+<div><p>見本を作る（sample/backup.db と sample/app.db）</p><pre><code>python3 examples/make_sample.py</code></pre></div>
+<div><p>違いを見る（値は伏せる）</p><pre><code>python3 sqlite_data_diff.py sample/backup.db sample/app.db</code></pre></div>
+<div><p>更新日時を除いて、値も見る</p><pre><code>python3 sqlite_data_diff.py sample/backup.db sample/app.db --ignore 更新日時 --show</code></pre></div>
+<div><p>CSV に書き出す</p><pre><code>python3 sqlite_data_diff.py sample/backup.db sample/app.db --show --csv sample/diff.csv</code></pre></div>
+<div><p>前の内容に戻すための SQL を作る（実行はしない）</p><pre><code>python3 sqlite_data_diff.py sample/backup.db sample/app.db --sql sample/back.sql</code></pre></div>
+</div>
+
+<h2 id="screen">画面の例</h2>
+<p>1つ目に「もとになる DB（控え）」、2つ目に「今の DB」を指定します。<code>+</code> が増えた行、<code>-</code> が消えた行、<code>~</code> が値の変わった行です。</p>
+<figure><figcaption>違いを見る（値は伏せる）</figcaption><p>何も付けなければ、値は表示しません。どの行のどの列が変わったかだけが分かります。</p><div class="shot"><img src="img/diff.png" width="736" height="500" alt="患者の表で追加 1・削除 1・変更 2・同じ 237、予約の表で削除 4、休診日の表は同じ、と表示された画面" loading="lazy"></div></figure>
+<figure><figcaption>値も表示する（--show）</figcaption><p>末尾の空白のような見えにくい違いも、「」で囲むので分かります。</p><div class="shot"><img src="img/show.png" width="799" height="549" alt="消えた行の氏名・電話・住所と、id=25 の電話が 000-0000-0025 から 000-0000-2222 に変わったことが表示された画面" loading="lazy"></div></figure>
+<figure><figcaption>表ごとの件数だけを見る（--summary）</figcaption><p>大きな DB では、まずこれで違いのある表を見つけます。</p><div class="shot"><img src="img/summary.png" width="736" height="304" alt="表ごとの追加・削除・変更・同じの件数だけが表示された画面" loading="lazy"></div></figure>
+<figure><figcaption>CSV に書き出す（--csv）</figcaption><p>Excel でそのまま開けます。<code>=</code> などで始まる値は、数式として動かないように書き出します。</p><div class="shot"><img src="img/csv.png" width="1015" height="402" alt="表・違い・キー・列・前の値・新しい値の列を持つ CSV の中身" loading="lazy"></div></figure>
+
+<h2 id="feat">機能</h2>
+<div class="cards">
+<div class="card"><h3>行の突き合わせ</h3><p>主キーで同じ行を見つけ、追加・削除・変更に分けます。主キーがない表は行全体で比べます。</p></div>
+<div class="card"><h3>値を伏せる</h3><p>氏名などが画面やログに残らないよう、何も付けなければ値は表示しません。</p></div>
+<div class="card"><h3>列や表を除く</h3><p>更新日時のような違って当然の列を外せます。<code>*</code> や <code>?</code> でまとめて指定でき、ほとんどの行で違う列は知らせます。</p></div>
+<div class="card"><h3>Excel で開ける一覧</h3><p>違いを全部 CSV に書き出します。文字化けせず、数式として動く値も文字にします。</p></div>
+<div class="card"><h3>戻すための SQL</h3><p>消えた行を戻す INSERT、変わった値を戻す UPDATE、増えた行を消す DELETE を書き出します。実行はしません。</p></div>
+<div class="card"><h3>自動で確かめる</h3><p><code>--quiet</code> で終了コードだけを返します。違いが見つかればすぐ終わります。</p></div>
+<div class="card"><h3>圧縮した控え</h3><p>.gz のまま比べられます。</p></div>
+<div class="card"><h3>列が違う DB どうし</h3><p>両方にある列だけを比べ、片方にしかない列と表は知らせます。</p></div>
+<div class="card"><h3>型の違いも見つける</h3><p>文字の「1」と数の 1 を区別します。<code>--loose</code> で同じとみなし、<code>--tolerance</code> で小数の誤差を許します。</p></div>
+<div class="card"><h3>大きな DB</h3><p>1行ずつ読むので、メモリーをほとんど使いません。</p></div>
+<div class="card"><h3>共有フォルダー</h3><p><code>\\server\share\app.db</code> のような Windows の共有フォルダーの DB も開けます。</p></div>
+<div class="card"><h3>1ファイル</h3><p>Python の標準ライブラリだけで動きます。持ち込むのは1ファイルだけです。</p></div>
+</div>
+
+<h2 id="cmd">コマンドの例</h2>
+<div class="scroll"><table>
+<tr><th>やりたいこと</th><th>コマンド</th></tr>
+<tr><td>違いを見る（値は伏せる）</td><td><code>sqlite-data-diff backup.db app.db</code></td></tr>
+<tr><td>表ごとの件数だけを見る</td><td><code>sqlite-data-diff backup.db app.db --summary</code></td></tr>
+<tr><td>値も表示する</td><td><code>sqlite-data-diff backup.db app.db --show</code></td></tr>
+<tr><td>1つの表だけを、更新日時を除いて比べる</td><td><code>sqlite-data-diff backup.db app.db --table 患者 --ignore 更新日時</code></td></tr>
+<tr><td>すべての表の「〜日時」の列を除く</td><td><code>sqlite-data-diff backup.db app.db --ignore "*.*日時"</code></td></tr>
+<tr><td>ログの表をまとめて除く</td><td><code>sqlite-data-diff backup.db app.db --skip-table "log_*"</code></td></tr>
+<tr><td>主キーの代わりに使う列を決める</td><td><code>sqlite-data-diff backup.db app.db --key 患者=診察券番号</code></td></tr>
+<tr><td>小数の小さな誤差を無視する</td><td><code>sqlite-data-diff backup.db app.db --tolerance 0.001</code></td></tr>
+<tr><td>違いを全部、CSV に書き出す</td><td><code>sqlite-data-diff backup.db app.db --show --csv diff.csv</code></td></tr>
+<tr><td>前の内容に戻すための SQL を作る</td><td><code>sqlite-data-diff backup.db app.db --sql back.sql</code></td></tr>
+<tr><td>gzip で圧縮した控えと比べる</td><td><code>sqlite-data-diff backup.db.gz app.db</code></td></tr>
+<tr><td>結果だけを終了コードで知る</td><td><code>sqlite-data-diff backup.db app.db --quiet</code></td></tr>
+<tr><td>ほかのプログラムで使う形で出す</td><td><code>sqlite-data-diff backup.db app.db --json</code></td></tr>
+</table></div>
+<p><code>sqlite-data-diff</code> を入れていないときは、<code>python3 sqlite_data_diff.py</code> に読み替えてください。<code>*</code> や <code>?</code> を使うときは、シェルに展開されないよう <code>"</code> で囲みます。</p>
+
+<h2 id="opts">指定の一覧</h2>
+<div class="scroll"><table>
+<tr><th>指定</th><th>内容</th></tr>
+<tr><td><code>--show</code></td><td>値を表示する（個人情報が出ることがあります）</td></tr>
+<tr><td><code>--summary</code></td><td>表ごとの件数だけを出す</td></tr>
+<tr><td><code>--limit N</code></td><td>表ごとに表示する件数（既定 20、0 で全部）</td></tr>
+<tr><td><code>--no-color</code></td><td>色を付けない（環境変数 <code>NO_COLOR</code> でも同じ）</td></tr>
+<tr><td><code>--json</code></td><td>結果を JSON で出す</td></tr>
+<tr><td><code>-q</code>, <code>--quiet</code></td><td>何も出さず、終了コードだけを返す</td></tr>
+<tr><td><code>--table 表</code></td><td>比べる表。何度でも指定でき、<code>*</code> や <code>?</code> も使える</td></tr>
+<tr><td><code>--skip-table 表</code></td><td>比べない表</td></tr>
+<tr><td><code>--ignore 列</code></td><td>比べない列。<code>表.列</code> で1つの表だけに指定</td></tr>
+<tr><td><code>--key 表=列[,列]</code></td><td>行の突き合わせに使う列（既定は主キー）</td></tr>
+<tr><td><code>--loose</code></td><td>数の 1 と文字の「1」を同じとみなす</td></tr>
+<tr><td><code>--tolerance 数</code></td><td>数の差がこれ以下なら同じとみなす</td></tr>
+<tr><td><code>--csv FILE</code></td><td>違いを全部、CSV に書き出す</td></tr>
+<tr><td><code>--sql FILE</code></td><td>新しい DB を前の内容に戻すための SQL を書き出す</td></tr>
+<tr><td><code>--force</code></td><td>書き出すファイルがすでにあれば上書きする</td></tr>
+</table></div>
+<h3>終了コード</h3>
+<p><strong>0</strong> = 同じ / <strong>1</strong> = 違いがある / <strong>2</strong> = 指定の間違いや、DB を開けないなどの失敗 / <strong>130</strong> = Ctrl+C で中断</p>
+
+<h2 id="restore">消えた行を戻す</h2>
+<p><code>--sql</code> を付けると、新しい DB を前の DB の内容に戻すための SQL を書き出します。消えた行は INSERT、変わった値は UPDATE、増えた行は DELETE になります。<strong>書き出すだけで、実行はしません。</strong></p>
+<figure><div class="shot"><img src="img/sql.png" width="1006" height="451" alt="--sql で書き出した SQL の中身。患者 id=18 と予約 4 件を戻す INSERT、id=25 と id=40 を戻す UPDATE、id=241 を消す DELETE が並ぶ" loading="lazy"></div></figure>
+<p>新しい DB の控えを取り、中身を確かめてから実行してください。消えた行だけを戻したいときは、INSERT の行だけを残して使えます。</p>
+<pre><code>cp app.db app.db.before-restore
+sqlite3 app.db &lt; back.sql</code></pre>
+<div class="note">比べなかった列（<code>--ignore</code> や、前の DB だけにある列）は戻りません。主キーがない表で増えた行は、同じ値の行まで消えてしまうため、SQL に含めずコメントで示します。</div>
+
+<h2 id="auto">自動で確かめる</h2>
+<p><code>--quiet</code> は何も表示せず、終了コード（0 = 同じ、1 = 違いがある）だけを返します。cron やタスク スケジューラ、CI で使えます。</p>
+<figure><div class="shot"><img src="img/quiet.png" width="871" height="206" alt="--quiet を付けて実行すると何も表示されず、違いがあると終了コード 1、同じなら 0 が返る様子" loading="lazy"></div></figure>
+<pre><code>if ! sqlite-data-diff /backup/app.db.gz /srv/app/app.db --quiet --skip-table "log_*" --ignore "*.更新日時"; then
+  echo "データが変わっています" | mail -s "DB の確認" admin@example.com
+fi</code></pre>
+<p>毎晩比べて結果をファイルに残す例: <a href="https://github.com/monou-jp/SqliteDataDiff/blob/main/examples/check_backup.sh">examples/check_backup.sh</a></p>
+
+<h2 id="safe">安全のための作り</h2>
+<ul>
+<li>2つの DB は<strong>読み取り専用</strong>で開き、書き換えません。DB の定義に書かれた関数も動かしません。</li>
+<li><code>--show</code> を付けなければ、画面・CSV・JSON のどれにも値を出しません（番号の主キーを除く）。</li>
+<li>CSV と SQL は、本人だけが読める権限で作り、書き終わってから置き換えます。途中で失敗しても、書きかけのファイルは残りません。</li>
+<li><code>=</code> や <code>@</code> などで始まる値・表名・列名は、表計算ソフトで数式として動かないように書き出します。</li>
+<li>DB の中の文字に、端末を操作する制御文字や、表示の向きを変える文字があっても、画面にはそのまま出しません。</li>
+<li>.gz は、本人だけが読める一時フォルダに展開し、終わると消します。</li>
+</ul>
+
+<h2 id="diff">ほかのツールとの違い</h2>
+<ul>
+<li><strong><a href="https://github.com/monou-jp/SqliteSchemaDiff">sqlite-schema-diff</a></strong>: 表や列など、DB の構造を比べて直すツールです。sqlite-data-diff は、中に入っているデータを比べます。</li>
+<li><strong>sqldiff</strong>（SQLite 公式）: 片方の DB をもう片方に合わせる SQL を出します。sqlite-data-diff は、人が違いを見て確かめることを主にし、値を伏せる・列を除く・CSV に出すなど、確認の作業に向けた機能を備えます。</li>
+</ul>
+
+<h2 id="notes">注意点</h2>
+<ul>
+<li><strong><code>--show</code> と <code>--csv</code>、または <code>--sql</code> を使うと、個人情報を含むファイルができます。</strong> 置き場所と、消し忘れに注意してください。</li>
+<li>番号の主キーは、行を探せるように最初から表示します。メールアドレスなど、文字の主キーは伏せます。</li>
+<li>主キーを振り直した DB どうしでは、別の行が同じ番号で突き合わされます。<code>--key</code> で、変わらない列を指定してください。</li>
+<li>DB の構造（列の型や索引）の違いは表示しません。</li>
+<li>全文検索（FTS）などの仮想表と、暗号化した DB には対応していません。</li>
+<li>動いているシステムの DB を直接比べると、比べ終わるまでのあいだ、そのシステムからの書き込みが待たされることがあります（WAL モードでない DB の場合）。大きな DB は、複製してから比べてください。</li>
+<li>.gz の控えを比べるときは、展開した DB と同じ大きさの空きが必要です。</li>
+</ul>
+
+<h2 id="faq">よくある質問</h2>
+<dl class="faq">
+<dt>DB を壊したり書き換えたりしませんか？</dt><dd>2つの DB は読み取り専用で開きます。<code>--sql</code> で作った SQL も、自分で実行しない限り DB は変わりません。</dd>
+<dt>主キーのない表はどう比べますか？</dt><dd>行全体で比べます。このとき、値が変わった行は「削除」と「追加」に分かれて出ます。変わらない列（診察券番号など）があれば、<code>--key 表=列</code> で指定すると「変更」として出せます。</dd>
+<dt>何百万行もある DB でも使えますか？</dt><dd>使えます。両方の DB を並べ替えながら1行ずつ読むので、メモリーはほとんど使いません。時間は行数にほぼ比例します。</dd>
+<dt>文字の「1」と数の 1 が違いとして出ます。</dt><dd>SQLite では型が違う値なので、違いとして出します。同じとみなしたいときは <code>--loose</code> を付けてください。</dd>
+<dt>日本語の表名や列名は使えますか？</dt><dd>使えます。表名や列名の英字の大文字と小文字は、SQLite と同じく区別しません。</dd>
+<dt>Excel で CSV を開くと文字化けします。</dt><dd>sqlite-data-diff の CSV は、Excel が文字コードを見分けられる形（BOM つき UTF-8）で書き出しています。ダブルクリックで開いてください。</dd>
+</dl>
+
+</main></div>
+<footer class="w">
+<p>不具合の報告や機能の提案は <a href="https://github.com/monou-jp/SqliteDataDiff/issues">GitHub の Issue</a> へ。脆弱性は <a href="https://github.com/monou-jp/SqliteDataDiff/security/advisories/new">非公開の報告</a> からお知らせください。</p>
+<p>SQLite は Hipp, Wyrick &amp; Company, Inc. の登録商標です。このツールは、SQLite の公式プロジェクトとは関係ありません。</p>
+<p>BSD 3-Clause License / 制作: <a href="https://monou.jp">門王</a></p>
+</footer>
+<script>
+(function () {
+  var tabs = [].slice.call(document.querySelectorAll('[role=tab]'));
+  function pick(t, focus) {
+    tabs.forEach(function (x) {
+      var on = x === t;
+      x.setAttribute('aria-selected', on);
+      x.tabIndex = on ? 0 : -1;
+      document.getElementById(x.getAttribute('aria-controls')).hidden = !on;
+    });
+    if (focus) t.focus();
+  }
+  tabs.forEach(function (t, i) {
+    t.addEventListener('click', function () { pick(t); });
+    t.addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (d) { e.preventDefault(); pick(tabs[(i + d + tabs.length) % tabs.length], true); }
+    });
+  });
+  if (/windows/i.test(navigator.userAgent)) pick(tabs[2]);
+})();
+</script>
+</body>
+</html>

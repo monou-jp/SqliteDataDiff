@@ -1,0 +1,78 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: python -m pip install pyflakes
+      - name: pyflakes
+        run: python -m pyflakes sqlite_data_diff.py tests examples
+      - name: hidden characters
+        # 表示の向きを変える文字などがソースに紛れ込んでいないか（Trojan Source 対策）
+        shell: python
+        run: |
+          import pathlib, re, sys
+          bad = re.compile("[\u061c\u200b-\u200f\u202a-\u202e\u2066-\u2069\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]")
+          hits = [(str(p), i + 1) for p in pathlib.Path(".").rglob("*") if p.suffix in (".py", ".md", ".html", ".svg", ".yml", ".toml") and ".git" not in p.parts
+                  for i, line in enumerate(p.read_text(encoding="utf-8").splitlines()) if bad.search(line)]
+          print("\n".join("%s:%d" % h for h in hits))
+          sys.exit(1 if hits else 0)
+
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.10", "3.12", "3.13", "3.14"]
+        include:
+          # 古い Python は新しい Ubuntu にないため、22.04 で確かめる
+          - os: ubuntu-22.04
+            python: "3.7"
+          - os: ubuntu-22.04
+            python: "3.8"
+          - os: windows-latest
+            python: "3.8"
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: unit tests
+        run: python -W error::ResourceWarning -m unittest discover -s tests -v
+      - name: install as a command
+        shell: bash
+        run: |
+          python -m pip install .
+          sqlite-data-diff --version
+          sqlite-data-diff --help
+          python examples/make_sample.py "$RUNNER_TEMP/sample"
+          set +e
+          sqlite-data-diff "$RUNNER_TEMP/sample/backup.db" "$RUNNER_TEMP/sample/app.db" --summary
+          test $? -eq 1
+
+  # 古いレンタルサーバにある Python 3.6 は、コンテナで確かめる
+  python36:
+    runs-on: ubuntu-latest
+    container: python:3.6-slim
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m unittest discover -s tests -v
+      - name: install as a command
+        run: |
+          python -m pip install .
+          sqlite-data-diff --version

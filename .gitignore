@@ -1,0 +1,51 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+venv/
+.venv/
+env/
+.python-version
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+
+# エディタ・OS
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 秘密の設定
+.env
+.env.*
+
+# DB（データを公開しない）
+*.db
+*.db-*
+*.db.gz
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.s3db
+sample/
+
+# 書き出した一覧・戻すための SQL（個人情報を含むことがある）
+*.csv
+*.sql
+data-diff-*.txt
+
+# 途中で止めたときの一時ファイル
+.sqlite-data-diff-*.tmp

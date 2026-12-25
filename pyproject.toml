@@ -1,0 +1,41 @@
+# flit_core は Python 3.6 でも動くため、古いサーバーでも pip で入れられる
+[build-system]
+requires = ["flit_core >=3.2,<4"]
+build-backend = "flit_core.buildapi"
+
+[project]
+name = "sqlite-data-diff"
+dynamic = ["version"]
+description = "2つの SQLite のデータを比べ、増えた行・消えた行・変わった値を見つけるツール"
+readme = "README.md"
+requires-python = ">=3.6"
+license = { file = "LICENSE" }
+authors = [{ name = "門王" }]
+keywords = ["sqlite", "diff", "compare", "data", "cli", "backup", "audit"]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Intended Audience :: System Administrators",
+  "License :: OSI Approved :: BSD License",
+  "Natural Language :: Japanese",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.6",
+  "Topic :: Database",
+  "Topic :: Utilities",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://monou-jp.github.io/SqliteDataDiff/"
+Repository = "https://github.com/monou-jp/SqliteDataDiff"
+Issues = "https://github.com/monou-jp/SqliteDataDiff/issues"
+Changelog = "https://github.com/monou-jp/SqliteDataDiff/blob/main/CHANGELOG.md"
+
+[project.scripts]
+sqlite-data-diff = "sqlite_data_diff:main"
+
+[tool.flit.sdist]
+include = ["tests/", "examples/", "CHANGELOG.md", "SECURITY.md"]

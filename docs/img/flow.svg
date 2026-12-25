@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 170" role="img" font-family="'Hiragino Sans','Noto Sans JP','Noto Sans CJK JP','Yu Gothic UI',Meiryo,sans-serif">
+  <title>使い方の流れ: 2つ用意する → 件数を見る → 中身を見る → 必要なら戻す</title>
+  <rect width="960" height="170" fill="#fff"/>
+  <g>
+    <rect x="6" y="10" width="216" height="150" rx="8" fill="#eef5f8" stroke="#0b5c7a" stroke-width="1.5"/>
+    <circle cx="36" cy="44" r="15" fill="#0b5c7a"/><text x="36" y="50" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">1</text>
+    <text x="60" y="51" font-size="19" font-weight="700" fill="#1b2a36">2つ用意する</text>
+    <text x="22" y="92" font-size="15" fill="#1b2a36">今の DB と、</text>
+    <text x="22" y="116" font-size="15" fill="#1b2a36">前の控え（.gz も可）</text>
+  </g>
+  <path d="M226 85h14m-6 -6l6 6l-6 6" fill="none" stroke="#0b5c7a" stroke-width="2.5"/>
+  <g>
+    <rect x="246" y="10" width="216" height="150" rx="8" fill="#eef5f8" stroke="#0b5c7a" stroke-width="1.5"/>
+    <circle cx="276" cy="44" r="15" fill="#0b5c7a"/><text x="276" y="50" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">2</text>
+    <text x="300" y="51" font-size="19" font-weight="700" fill="#1b2a36">件数を見る</text>
+    <text x="262" y="92" font-size="15" fill="#1b2a36">--summary で、</text>
+    <text x="262" y="116" font-size="15" fill="#1b2a36">違いのある表を見つける</text>
+  </g>
+  <path d="M466 85h14m-6 -6l6 6l-6 6" fill="none" stroke="#0b5c7a" stroke-width="2.5"/>
+  <g>
+    <rect x="486" y="10" width="216" height="150" rx="8" fill="#eef5f8" stroke="#0b5c7a" stroke-width="1.5"/>
+    <circle cx="516" cy="44" r="15" fill="#0b5c7a"/><text x="516" y="50" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">3</text>
+    <text x="540" y="51" font-size="19" font-weight="700" fill="#1b2a36">中身を見る</text>
+    <text x="502" y="92" font-size="15" fill="#1b2a36">--show で値を表示。</text>
+    <text x="502" y="116" font-size="15" fill="#1b2a36">--csv で Excel へ</text>
+  </g>
+  <path d="M706 85h14m-6 -6l6 6l-6 6" fill="none" stroke="#0b5c7a" stroke-width="2.5"/>
+  <g>
+    <rect x="726" y="10" width="228" height="150" rx="8" fill="#fff" stroke="#0b5c7a" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <circle cx="756" cy="44" r="15" fill="#0b5c7a"/><text x="756" y="50" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">4</text>
+    <text x="780" y="51" font-size="19" font-weight="700" fill="#1b2a36">必要なら戻す</text>
+    <text x="742" y="92" font-size="15" fill="#1b2a36">--sql で戻す SQL を作り、</text>
+    <text x="742" y="116" font-size="15" fill="#1b2a36">確かめてから実行</text>
+  </g>
+</svg>
